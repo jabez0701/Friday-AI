@@ -3,7 +3,7 @@
 > A voice-first AI assistant that lives inside your Obsidian vault.  
 > Ask questions, get context-aware answers drawn from your own notes, and interact entirely by voice or chat.
 
-![Friday UI](web/friday/index.html)
+<!-- Add a screenshot here: screenshots/friday-ui.png -->
 
 ---
 
@@ -72,8 +72,8 @@ Second_Brain/
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/friday-second-brain.git
-cd friday-second-brain
+git clone https://github.com/jabez0701/Friday-second-brain.git
+cd Friday-second-brain
 ```
 
 ### 2. Create and activate a virtual environment
