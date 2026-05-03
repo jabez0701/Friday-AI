@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Friday</title>
+    <link rel="stylesheet" href="/friday/style.css" />
+  </head>
+  <body data-mode="voice" data-state="idle">
+    <div class="ambient-glow"></div>
+    <div class="noise"></div>
+
+    <main class="shell" data-mode="voice" data-state="idle">
+      <section class="brain-gate" id="brainGate">
+        <div class="brain-card">
+          <p class="eyebrow">Startup</p>
+          <h2>Choose your brain</h2>
+          <p class="brain-copy">Keep Friday local with LM Studio, or bring your own API provider for flexible cloud inference.</p>
+
+          <div class="brain-options">
+            <button class="brain-option is-active" id="chooseLocal" type="button">
+              <span class="brain-option-title">Local</span>
+              <span class="brain-option-copy">LM Studio on this laptop</span>
+            </button>
+            <button class="brain-option" id="chooseApi" type="button">
+              <span class="brain-option-title">API</span>
+              <span class="brain-option-copy">OpenAI, Groq, or Hugging Face</span>
+            </button>
+          </div>
+
+          <div class="brain-panel" id="localPanel">
+            <p class="brain-note">Friday will use LM Studio at <code>http://localhost:1234/v1/chat/completions</code>.</p>
+            <button class="brain-continue" id="continueLocal" type="button">Enter with Local</button>
+          </div>
+
+          <div class="brain-panel is-hidden" id="apiPanel">
+            <label class="field">
+              <span>Provider</span>
+              <select id="providerSelect">
+                <option value="openai">OpenAI</option>
+                <option value="groq">Groq</option>
+                <option value="hf">Hugging Face</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>API Key</span>
+              <input id="apiKeyInput" type="password" placeholder="Paste your API key" autocomplete="off" />
+            </label>
+
+            <label class="field">
+              <span>Model</span>
+              <input id="modelInput" type="text" placeholder="Optional model override" autocomplete="off" />
+            </label>
+
+            <p class="brain-note">Keys stay in session memory only and are not written to disk by Friday.</p>
+            <button class="brain-continue" id="continueApi" type="button">Enter with API</button>
+          </div>
+
+          <p class="brain-error" id="brainError"></p>
+        </div>
+      </section>
+
+      <!-- Theme palette (shown on long-press / right-click of brand dot) -->
+      <div class="theme-palette is-hidden" id="themePalette">
+        <div class="theme-swatch is-active" data-theme="forest" title="Forest Mist"></div>
+        <div class="theme-swatch" data-theme="teal" title="Teal Night"></div>
+        <div class="theme-swatch" data-theme="void" title="Void"></div>
+      </div>
+
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" title="Click to switch theme · Right-click for palette"></div>
+          <div>
+            <p class="eyebrow">Voice Interface</p>
+            <div class="name">Friday</div>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <span class="pill" id="pill-net">NET</span>
+          <span class="pill" id="pill-llm">LLM</span>
+          <span class="pill pill-model" id="pill-model">—</span>
+          <span class="state-badge" id="stateBadge">Idle</span>
+          <button class="toggle" id="modeToggle" type="button">Text Mode</button>
+          <span class="pill pill-settings" id="writeBtn" type="button" title="Write mode">&#9998;</span>
+          <span class="pill pill-settings" id="historyBtn" type="button" title="Recent chats">&#9776;</span>
+          <button class="pill pill-settings" id="settingsBtn" type="button" title="Switch provider">&#9881;</button>
+        </div>
+      </header>
+
+      <section class="voice-stage">
+        <div class="stage-copy">
+          <p class="hint" id="hint">Tap the mic to let Friday listen.</p>
+          <p class="subhint" id="subhint"></p>
+        </div>
+
+        <div class="signal-layer">
+          <div class="signal-card">
+            <canvas id="viz" width="720" height="320"></canvas>
+            <canvas id="particles" width="720" height="320"></canvas>
+          </div>
+        </div>
+
+        <div class="stage-meta">
+          <div class="meta-card">
+            <p class="eyebrow">Transcript</p>
+            <p class="meta-text" id="transcriptText">Waiting for voice input.</p>
+          </div>
+          <div class="meta-card is-reply" id="latestReplyCard">
+            <p class="eyebrow">Latest Reply</p>
+            <p class="meta-text" id="latestReply">Friday's response will appear here.</p>
+            <span class="meta-view-hint">Click to view full reply ↑</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="chat-dock" id="chatDock">
+        <div class="chat-panel">
+          <div class="chat-panel-head">
+            <div>
+              <p class="eyebrow">Conversation</p>
+              <p class="chat-title">Floating text console</p>
+            </div>
+            <span class="provider-chip" id="providerLabel">LOCAL</span>
+          </div>
+          <section class="chat" id="chat"></section>
+        </div>
+
+        <footer class="composer">
+          <button class="mic" id="micBtn" type="button" aria-label="Record voice">
+            <span class="micCore"></span>
+            <span class="micHalo"></span>
+          </button>
+
+          <div class="inputWrap">
+            <textarea id="text" rows="1" placeholder="Message Friday..."></textarea>
+          </div>
+
+          <button class="send" id="sendBtn" type="button">Send</button>
+        </footer>
+      </section>
+    </main>
+
+    <audio id="tts" preload="auto"></audio>
+
+    <!-- v0.3 settings drawer — switch provider mid-session -->
+    <div class="settings-drawer" id="settingsDrawer" aria-hidden="true">
+      <div class="settings-card">
+        <div class="settings-head">
+          <p class="eyebrow">Settings</p>
+          <h3>Switch Brain</h3>
+          <button class="settings-close" id="settingsClose" type="button" aria-label="Close">×</button>
+        </div>
+
+        <div class="brain-options">
+          <button class="brain-option" id="swLocal" type="button">
+            <span class="brain-option-title">Local</span>
+            <span class="brain-option-copy">LM Studio on this machine</span>
+          </button>
+          <button class="brain-option" id="swApi" type="button">
+            <span class="brain-option-title">API</span>
+            <span class="brain-option-copy">OpenAI, Groq, or Hugging Face</span>
+          </button>
+        </div>
+
+        <div class="brain-panel" id="swLocalPanel">
+          <p class="brain-note">Friday will use LM Studio at <code>http://localhost:1234</code>.</p>
+          <div class="health-row">
+            <span class="health-dot" id="lmHealthDot"></span>
+            <span class="health-label" id="lmHealthLabel">Checking LM Studio...</span>
+            <button class="health-recheck" id="lmRecheck" type="button">Recheck</button>
+          </div>
+        </div>
+
+        <div class="brain-panel is-hidden" id="swApiPanel">
+          <label class="field">
+            <span>Provider</span>
+            <select id="swProviderSelect">
+              <option value="openai">OpenAI</option>
+              <option value="groq">Groq</option>
+              <option value="hf">Hugging Face</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Model</span>
+            <input id="swModelInput" type="text" placeholder="Leave blank for default" autocomplete="off" />
+          </label>
+          <label class="field">
+            <span>API Key</span>
+            <input id="swApiKey" type="password" placeholder="Enter new key (leave blank to keep current)" autocomplete="off" />
+          </label>
+        </div>
+
+        <!-- v0.5 Vault picker -->
+        <div class="vault-section">
+          <div class="vault-row">
+            <div class="vault-info">
+              <p class="eyebrow">Obsidian Vault</p>
+              <p class="vault-path" id="vaultPathLabel">Loading...</p>
+            </div>
+            <button class="vault-pick-btn" id="vaultPickBtn" type="button">Change Vault</button>
+          </div>
+          <p class="vault-note" id="vaultNote"></p>
+        </div>
+
+        <p class="brain-error" id="swError"></p>
+        <button class="brain-continue" id="swApply" type="button">Apply</button>
+      </div>
+    </div>
+
+    <!-- Write panel -->
+    <div class="write-panel" id="writePanel" aria-hidden="true">
+      <div class="write-card">
+
+        <!-- Header -->
+        <div class="write-head">
+          <div class="write-tabs">
+            <button class="write-tab is-active" data-mode="write" type="button">Write</button>
+            <button class="write-tab" data-mode="autocomplete" type="button">Autocomplete</button>
+          </div>
+          <div class="write-head-right">
+            <span class="write-provider" id="writeProvider"></span>
+            <button class="write-action-btn" id="writeCopyBtn"   type="button" title="Copy all">Copy</button>
+            <button class="write-action-btn" id="writeSaveBtn"   type="button" title="Save to vault">Save to Vault</button>
+            <button class="write-action-btn is-danger" id="writeClearBtn" type="button" title="Clear">Clear</button>
+            <button class="settings-close" id="writeClose" type="button" aria-label="Close write panel">&times;</button>
+          </div>
+        </div>
+
+        <!-- Prompt bar (write mode) -->
+        <div class="write-prompt-row" id="writePromptRow">
+          <textarea
+            id="writePrompt"
+            class="write-prompt"
+            rows="1"
+            placeholder="Describe what you want Friday to write…"
+          ></textarea>
+          <button class="write-go" id="writeGoBtn" type="button">Generate</button>
+        </div>
+
+        <!-- Instruction bar (autocomplete mode) -->
+        <div class="write-prompt-row is-hidden" id="acPromptRow">
+          <textarea
+            id="acPrompt"
+            class="write-prompt"
+            rows="1"
+            placeholder="Optional instruction (leave blank to continue naturally)…"
+          ></textarea>
+          <button class="write-go" id="acGoBtn" type="button">Complete <kbd>Ctrl+Space</kbd></button>
+        </div>
+
+        <!-- Editor area -->
+        <div class="write-editor-wrap">
+          <div
+            id="writeEditor"
+            class="write-editor"
+            contenteditable="true"
+            spellcheck="true"
+            data-placeholder="Generated text will appear here. You can also type directly and use Autocomplete to continue…"
+          ></div>
+          <div class="write-generating" id="writeGenerating" aria-hidden="true">
+            <span class="write-spinner"></span> Friday is writing…
+          </div>
+        </div>
+
+        <!-- Status bar -->
+        <div class="write-status-bar">
+          <span class="write-word-count" id="writeWordCount">0 words</span>
+          <span class="write-save-status" id="writeSaveStatus"></span>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Recent Chats drawer -->
+    <div class="history-drawer" id="historyDrawer" aria-hidden="true">
+      <div class="history-card">
+        <div class="settings-head">
+          <div>
+            <p class="eyebrow">History</p>
+            <h3>Recent Chats</h3>
+          </div>
+          <button class="settings-close" id="historyClose" type="button" aria-label="Close">&#215;</button>
+        </div>
+        <div class="history-list" id="historyList">
+          <p class="history-empty" id="historyEmpty">No previous chats yet.</p>
+        </div>
+        <button class="history-clear" id="historyClear" type="button">Clear all history</button>
+      </div>
+    </div>
+
+    <script src="/friday/app.js?v=21"></script>
+  </body>
+</html>

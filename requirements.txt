@@ -1,0 +1,28 @@
+fastapi
+uvicorn
+requests
+httpx          # async HTTP for streaming LLM responses
+
+sentence-transformers
+faiss-cpu
+numpy
+
+tavily-python
+
+# ── Speech-to-Text ────────────────────────────────────────────────────────────
+# faster-whisper: local, accurate, no internet needed.
+# Uses CTranslate2 for 4x faster inference vs original openai-whisper.
+# Models are downloaded automatically on first use (~74 MB for "base").
+faster-whisper
+
+# speech_recognition is kept as an optional fallback only
+SpeechRecognition
+pocketsphinx   # optional: offline fallback ASR (lower accuracy)
+
+# ── TTS ───────────────────────────────────────────────────────────────────────
+# edge-tts: Microsoft neural voices (Aria default) — requires internet
+edge-tts
+# pydub + ffmpeg for mp3→wav conversion (install ffmpeg separately)
+pydub
+# pyttsx3: offline TTS fallback (robotic quality, no internet needed)
+pyttsx3

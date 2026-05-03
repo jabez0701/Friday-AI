@@ -1,0 +1,53 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+
+# Virtual environment
+venv/
+env/
+.env
+.venv/
+
+# Logs
+*.log
+debug.log
+uvicorn.stderr.log
+uvicorn.stdout.log
+
+# Large model / binary files
+*.onnx
+*.bin
+*.pt
+*.pth
+
+# FAISS index and generated data
+brain/vector.index
+brain/metadata.json
+brain/learning_state.json
+web/friday/generated/
+
+# Environment / secrets
+.env
+.env.local
+*.env
+
+# IDE
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Archived / temp
+_archived_minimal_ui/
+.continue/
